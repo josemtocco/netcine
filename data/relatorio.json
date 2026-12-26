@@ -1,0 +1,16 @@
+{
+ "ativos": 4,
+ "atualizacao": 1,
+ "catalogo_titulos": 457,
+ "duracao_seg": 33.5,
+ "extensoes": "teste real de reprodução via ffmpeg (decodificação de áudio/vídeo)",
+ "gerado_em": 1798246721,
+ "grupos": {
+  "Filmes | Documentário": 2,
+  "Filmes | Drama": 2
+ },
+ "itens_na_m3u": 4,
+ "novos_resolvidos_nesta_rodada": 4,
+ "pendentes": 0,
+ "removidos_nesta_rodada": 0
+}
