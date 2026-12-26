@@ -1,1 +1,87 @@
+name: Atualizar listas Netcine
 
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: netcine-update
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    outputs:
+      mudou: ${{ steps.commit.outputs.mudou }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Instalar Python e ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python3 -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Rodar atualização (coleta + resolução + teste real + M3U)
+        env:
+          PYTHONUNBUFFERED: "1"
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          STREAMS_BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+          MAX_NOVOS_POR_EXECUCAO: "120"
+        run: python3 scripts/atualizar.py
+
+      - name: Commitar mudanças
+        id: commit
+        run: |
+          git config user.name "netcine-bot"
+          git config user.email "netcine-bot@users.noreply.github.com"
+          git add netcine.m3u canais_ao_vivo.m3u data streams
+          if git diff --cached --quiet; then
+            echo "mudou=false" >> $GITHUB_OUTPUT
+          else
+            git commit -m "Atualização automática #$(python3 -c "import json;print(json.load(open('data/estado.json'))['atualizacao'])")"
+            git pull --rebase origin main || true
+            git push
+            echo "mudou=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Preparar pasta para GitHub Pages
+        run: |
+          mkdir -p paginas
+          rm -rf paginas/streams
+          cp -r streams paginas/streams
+          cat > paginas/index.html <<'HTML'
+          <!doctype html>
+          <html lang="pt-BR"><head><meta charset="utf-8"><title>Netcine IPTV</title>
+          <meta name="viewport" content="width=device-width,initial-scale=1">
+          <style>body{font-family:system-ui,Arial,sans-serif;max-width:760px;margin:40px auto;padding:0 16px;line-height:1.55}h1{color:#0b63c5}a{color:#0b63c5}code{background:#f2f4f7;padding:2px 6px;border-radius:4px}</style></head>
+          <body><h1>Netcine IPTV</h1>
+          <p>Listas geradas automaticamente a cada 6 horas a partir de cardume.lat.</p>
+          <ul>
+            <li><a href="https://raw.githubusercontent.com/USUARIO/REPO/main/netcine.m3u">netcine.m3u</a> (filmes e séries)</li>
+            <li><a href="https://raw.githubusercontent.com/USUARIO/REPO/main/canais_ao_vivo.m3u">canais_ao_vivo.m3u</a> (a fonte não publica canais ao vivo)</li>
+          </ul>
+          <p>Os streams desta pasta são playlists <code>.m3u8</code> estáticas usadas pelas listas M3U.</p>
+          </body></html>
+          HTML
+          sed -i "s#USUARIO/REPO#${GITHUB_REPOSITORY}#g" paginas/index.html
+
+      - name: Enviar artefato do Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: paginas
+
+      - name: Publicar no GitHub Pages
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
