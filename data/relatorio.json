@@ -1,10 +1,10 @@
 {
  "ativos": 4,
- "atualizacao": 14,
+ "atualizacao": 15,
  "catalogo_titulos": 457,
- "duracao_seg": 20.2,
+ "duracao_seg": 19.2,
  "extensoes": "teste real de reprodução via ffmpeg (decodificação de áudio/vídeo)",
- "gerado_em": 1798605585,
+ "gerado_em": 1798637596,
  "grupos": {
   "Filmes | Documentário": 2,
   "Filmes | Drama": 2
